@@ -1574,8 +1574,10 @@ endif
 
 ifeq ($(BOARD_AVB_ENABLE),true)
 $(INSTALLED_INIT_BOOT_IMAGE_TARGET): $(AVBTOOL) $(BOARD_AVB_INIT_BOOT_KEY_PATH)
+$(INSTALLED_INIT_BOOT_IMAGE_TARGET): $(DROIDSPACES_KSU_DEPENDENCIES)
 	$(call pretty,"Target init_boot image: $@")
 	$(MKBOOTIMG) $(INTERNAL_INIT_BOOT_IMAGE_ARGS) $(INTERNAL_MKBOOTIMG_VERSION_ARGS) $(BOARD_MKBOOTIMG_INIT_ARGS) --output "$@"
+	$(if $(DROIDSPACES_KSU_PATCHER),python3 $(DROIDSPACES_KSU_PATCHER) "$@")
 	$(call assert-max-image-size,$@,$(BOARD_INIT_BOOT_IMAGE_PARTITION_SIZE))
 	$(AVBTOOL) add_hash_footer \
            --image $@ \
@@ -7065,7 +7067,8 @@ ifdef BOARD_PREBUILT_SYSTEM_EXTIMAGE
 	$(hide) mkdir -p $(zip_root)/IMAGES
 	$(hide) cp $(INSTALLED_SYSTEM_EXTIMAGE_TARGET) $(zip_root)/IMAGES/
 endif
-ifdef BOARD_PREBUILT_INIT_BOOT_IMAGE
+# Include post-processed init_boot so target-files retains its patched ramdisk.
+ifneq ($(strip $(BOARD_PREBUILT_INIT_BOOT_IMAGE) $(DROIDSPACES_KSU_PATCHER)),)
 	$(hide) mkdir -p $(zip_root)/PREBUILT_IMAGES
 	$(hide) cp $(INSTALLED_INIT_BOOT_IMAGE_TARGET) $(zip_root)/PREBUILT_IMAGES/
 endif
